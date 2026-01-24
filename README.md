@@ -1,6 +1,6 @@
 # HSS
 
-This Project aims to implement an HSS with Java using the quarkus framework with the jdiameter extension.
+this Project aims to implement an HSS with Java using the quarkus framework with the jdiameter extension.
 
 ## Features
 
