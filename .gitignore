@@ -43,3 +43,12 @@ nb-configuration.xml
 /.quarkus/cli/plugins/
 # TLS Certificates
 .certs/
+
+# Claude Code / AI agent config (local, per developer)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+
+# Local copies of 3GPP/IETF specs used by agents (per developer)
+/specs/

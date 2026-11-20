@@ -21,7 +21,7 @@ public class Subscriber extends PanacheEntity {
     @Column(unique = true)
     public String msisdn;
 
-    private String imei;
+    public String imei;
 
     // --- Authentication ---
     public String kKey;      // renamed from 'K' to avoid keyword conflict

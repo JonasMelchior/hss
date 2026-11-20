@@ -12,24 +12,28 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
 
-@QuarkusTest
+@org.junit.jupiter.api.Tag("unit")
 public class MilenageTests {
     @Test
-    void testCryptoStuff() throws ExecutionException, InterruptedException, DecoderException, NoSuchAlgorithmException, InvalidKeyException {
-//        MilenageCrypto milenageCrypto = new MilenageCrypto("238025123456789");
-//        Map<MilenageResult, byte []> milenageResultMap = milenageCrypto.calculateAuthenticationInformationAnswer();
-//        milenageCrypto.calculateAUTN(
-//                milenageCrypto.getSqn(),
-//                milenageResultMap.get(MilenageResult.AK),
-//                milenageCrypto.getAmf(),
-//                milenageResultMap.get(MilenageResult.MAC_A)
-//        );
-//        milenageCrypto.calculateKasme(
-//                milenageResultMap.get(MilenageResult.CK),
-//                milenageResultMap.get(MilenageResult.IK),
-//                Hex.decodeHex("32F810"),
-//                milenageCrypto.getSqn(),
-//                milenageResultMap.get(MilenageResult.AK)
-//        );
+    void testCryptoStuff() throws Exception {
+        MilenageCrypto milenageCrypto = new MilenageCrypto("00112233445566778899AABBCCDDEEFF", "00000000000000000000000000000000", "0000", 0L);
+        Map<MilenageResult, byte []> milenageResultMap = milenageCrypto.calculateAuthenticationInformationAnswer();
+        
+        byte[] ck = milenageResultMap.get(MilenageResult.CK);
+        byte[] ik = milenageResultMap.get(MilenageResult.IK);
+        
+        System.out.println("CK length: " + ck.length);
+        System.out.println("IK length: " + ik.length);
+        
+        byte[] kasme = milenageCrypto.calculateKasme(
+                ck,
+                ik,
+                Hex.decodeHex("32F810"),
+                milenageCrypto.getSqn(),
+                milenageResultMap.get(MilenageResult.AK)
+        );
+        
+        System.out.println("Actual KASME length: " + kasme.length);
+        org.junit.jupiter.api.Assertions.assertEquals(32, kasme.length);
     }
 }

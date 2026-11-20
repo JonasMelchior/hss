@@ -47,7 +47,9 @@ public class MilenageCrypto {
         this.sqn = sqnBytes;
 
         Cipher K = Ciphers.createRijndaelCipher(kBytes);
-        byte[] OPc = Milenage.calculateOPc(opcBytes, K, bufferFactory);
+        // TODO calculate if OPc mode is used.
+        //byte[] OPc = Milenage.calculateOPc(opcBytes, K, bufferFactory);
+        byte[] OPc = opcBytes;
         this.milenage = new Milenage<>(OPc, K, bufferFactory);
     }
 
@@ -89,21 +91,22 @@ public class MilenageCrypto {
     }
 
     public byte[] calculateKasme(byte[] ck, byte[] ik, byte[] plmn, byte[] sqn, byte[] ak) throws NoSuchAlgorithmException, InvalidKeyException {
-        byte[] k = new byte[128];
+        byte[] k = new byte[ck.length + ik.length];
         System.arraycopy(ck, 0, k, 0, ck.length);
         System.arraycopy(ik, 0, k, ck.length, ik.length);
 
         byte[] s = new byte[14];
-        System.arraycopy(plmn, 0, s, 0, 3);
-        s[4] = 0x00;
-        s[5] = 0x03;
+        s[0] = 0x10; // FC
+        System.arraycopy(plmn, 0, s, 1, 3); // P0 = PLMN
+        s[4] = 0x00; // L0 (hi)
+        s[5] = 0x03; // L0 (lo)
 
-        System.arraycopy(xorArrays(sqn, ak), 0, s, 6, 6);
-        s[12] = 0x00;
-        s[13] = 0x06;
+        System.arraycopy(xorArrays(sqn, ak), 0, s, 6, 6); // P1 = SQN ^ AK
+        s[12] = 0x00; // L1 (hi)
+        s[13] = 0x06; // L1 (lo)
 
-        SecretKeySpec secretKeySpec = new SecretKeySpec(k, "HmacSHA512");
-        Mac mac = Mac.getInstance("HmacSHA512");
+        SecretKeySpec secretKeySpec = new SecretKeySpec(k, "HmacSHA256");
+        Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(secretKeySpec);
         return mac.doFinal(s);
     }

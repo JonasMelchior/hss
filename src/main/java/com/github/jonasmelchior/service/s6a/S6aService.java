@@ -97,7 +97,7 @@ public class S6aService implements ServerS6aSessionListener
         } catch (AvpDataException | ExecutionException | InterruptedException | NoSuchAlgorithmException |
                  InvalidKeyException | MilenageKeyDecodingException e) {
             Log.error("Couldn't generate AIA: " + e);
-            jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request, ResultCode.AUTHENTICATION_REJECTED);
+            jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.AUTHENTICATION_REJECTED);
         }
 
         session.sendAuthenticationInformationAnswer(jAuthenticationInformationAnswer);
@@ -123,7 +123,7 @@ public class S6aService implements ServerS6aSessionListener
             subscriber = subscriberService.getSubscriber(imsi);
             if (subscriber == null) {
                 Log.error("Couldn't find subscriber in database");
-                jUpdateLocationAnswer = new JUpdateLocationAnswerImpl((Request) request, ResultCode.UNABLE_TO_COMPLY);
+                jUpdateLocationAnswer = new JUpdateLocationAnswerImpl((Request) request.getMessage(), ResultCode.UNABLE_TO_COMPLY);
                 session.sendUpdateLocationAnswer(jUpdateLocationAnswer);
                 return;
             }
@@ -164,7 +164,7 @@ public class S6aService implements ServerS6aSessionListener
             subscriber = subscriberService.getSubscriber(imsi);
             if (subscriber == null) {
                 Log.error("Couldn't find subscriber in database");
-                jPurgeUEAnswer = new JPurgeUEAnswerImpl((Request) request, 5030);
+                jPurgeUEAnswer = new JPurgeUEAnswerImpl((Request) request.getMessage(), 5030);
                 session.sendPurgeUEAnswer(jPurgeUEAnswer);
                 return;
             }

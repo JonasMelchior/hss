@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:13
+    container_name: hss-postgres
+    network_mode: "host"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=root
+    volumes:
+      - ./configuration/postgresql/initdb:/docker-entrypoint-initdb.d
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  hss:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hss-app
+    network_mode: "host"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./subscriber1.json:/deployments/subscribers.json:ro
+    environment:
+      - QUARKUS_PROFILE=dev
+      - QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5432/hss
+      - QUARKUS_DATASOURCE_USERNAME=hss_user
+      - QUARKUS_DATASOURCE_PASSWORD=mighty_hss_pwd
+      - QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION=update
+      - QUARKUS_DIAMETER_LOCAL_PEER_IP_ADDRESSES=0.0.0.0
+      - SUBSCRIBER_INIT_FILE=/deployments/subscribers.json
+
+volumes:
+  postgres_data:
