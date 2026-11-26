@@ -260,7 +260,8 @@ public class CxService implements ServerCxDxSessionListener {
                 answer = experimentalAnswer(request, DIAMETER_ERROR_IDENTITY_NOT_REGISTERED);
             }
         } else if (type == REGISTRATION_AND_CAPABILITIES) {
-            answer = experimentalAnswer(request, DIAMETER_FIRST_REGISTRATION);
+            // Plain DIAMETER_SUCCESS with capabilities, TS 29.228 §6.1.1.1 step 5
+            answer = resultAnswer(request, ResultCode.SUCCESS);
             addServerCapabilities(answer.getAvps());
         } else {
             answer = invalidAvpValue(request, typeAvp);
@@ -369,7 +370,10 @@ public class CxService implements ServerCxDxSessionListener {
         }
 
         if (impus.size() > 1 && SINGLE_IDENTITY_TYPES.contains(type)) {
-            return resultAnswer(request, ResultCode.AVP_OCCURS_TOO_MANY_TIMES);
+            // Failed-AVP with the first occurrence over the limit, RFC 6733 §7.1.5
+            Answer answer = resultAnswer(request, ResultCode.AVP_OCCURS_TOO_MANY_TIMES);
+            addPublicIdentity(answer.getAvps().addGroupedAvp(FAILED_AVP, true, false), impus.get(1));
+            return answer;
         }
 
         // Another S-CSCF holds the registration: change nothing, TS 29.228 §8.1.2
@@ -550,10 +554,17 @@ public class CxService implements ServerCxDxSessionListener {
             Log.error("Cx request without AVP " + code);
             Answer answer = resultAnswer(request, ResultCode.MISSING_AVP);
             AvpSet failedAvp = answer.getAvps().addGroupedAvp(FAILED_AVP, true, false);
-            if (vendorId == 0) {
-                failedAvp.addAvp(code, new byte[0], true, false);
+            // Example AVP with a minimal value: 4 zero octets for an Enumerated, else empty
+            byte[] example;
+            if (code == SERVER_ASSIGNMENT_TYPE) {
+                example = new byte[4];
             } else {
-                failedAvp.addAvp(code, new byte[0], vendorId, true, false);
+                example = new byte[0];
+            }
+            if (vendorId == 0) {
+                failedAvp.addAvp(code, example, true, false);
+            } else {
+                failedAvp.addAvp(code, example, vendorId, true, false);
             }
             return answer;
         }

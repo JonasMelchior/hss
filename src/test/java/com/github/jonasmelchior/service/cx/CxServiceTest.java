@@ -170,7 +170,7 @@ class CxServiceTest {
 
         Message answer = uar(ALICE_IMPI, ALICE_IMPU, 2);
 
-        assertExperimental(2001, answer);
+        assertResult(2001, answer);
         assertNotNull(answer.getAvps().getAvp(603, V3GPP));
         assertNull(answer.getAvps().getAvp(602, V3GPP));
     }
@@ -199,6 +199,20 @@ class CxServiceTest {
         Message answer = lastAnswer();
         assertResult(5005, answer);
         assertNotNull(answer.getAvps().getAvp(279).getGrouped().getAvp(601, V3GPP));
+    }
+
+    @Test
+    void sarWithoutServerAssignmentTypeGivesMissingAvpWithEnumeratedExample() throws Exception {
+        IMessage request = request(SAR, avps -> {
+            avps.addAvp(1, ALICE_IMPI, true, false, false);
+            avps.addAvp(601, ALICE_IMPU, V3GPP, true, false, false);
+            avps.addAvp(602, SCSCF, V3GPP, true, false, false);
+        });
+        cxService.doServerAssignmentRequest(session(), new JServerAssignmentRequestImpl(request));
+
+        Message answer = lastAnswer();
+        assertResult(5005, answer);
+        assertArrayEquals(new byte[4], answer.getAvps().getAvp(279).getGrouped().getAvp(614, V3GPP).getOctetString());
     }
 
     // --- MAR ---
@@ -445,6 +459,9 @@ class CxServiceTest {
         Message answer = sar(ALICE_IMPI, List.of(ALICE_IMPU, "sip:mcdata001b@" + DOMAIN), SCSCF, 1, 0);
 
         assertResult(5009, answer);
+        AvpSet failed = answer.getAvps().getAvp(279).getGrouped();
+        assertEquals(1, failed.size());
+        assertEquals("sip:mcdata001b@" + DOMAIN, failed.getAvp(601, V3GPP).getUTF8String());
         assertNull(alice.ims.scscfName);
     }
 
