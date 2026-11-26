@@ -37,6 +37,32 @@ public class DatabaseSubscriberService implements SubscriberService{
         return subscriberRepository.findByImsiForUpdate(imsi);
     }
 
+    @Override
+    @Transactional
+    public Subscriber getSubscriberByImpi(String impi) {
+        return subscriberRepository.findByImpi(ImsIdentities.canonical(impi));
+    }
+
+    @Override
+    @Transactional
+    public Subscriber getSubscriberByImpu(String impu) {
+        return subscriberRepository.findByImpu(ImsIdentities.canonical(impu));
+    }
+
+    // Joins the caller's transaction; the lock is released when that transaction ends
+    @Override
+    @Transactional
+    public Subscriber getSubscriberByImpiForUpdate(String impi) {
+        return subscriberRepository.findByImpiForUpdate(ImsIdentities.canonical(impi));
+    }
+
+    // Joins the caller's transaction; the lock is released when that transaction ends
+    @Override
+    @Transactional
+    public Subscriber getSubscriberByImpuForUpdate(String impu) {
+        return subscriberRepository.findByImpuForUpdate(ImsIdentities.canonical(impu));
+    }
+
     @Transactional
     public void saveSubscriber(Subscriber subscriber) {
         subscriberRepository.persist(subscriber);

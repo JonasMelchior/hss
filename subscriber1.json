@@ -1,21 +1,37 @@
-{
-  "imsi": "001010000000001",
-  "msisdn": "001010000000001",
-  "imei": "353490069873319",
-  "kKey": "00112233445566778899aabbccddeeff",
-  "opc": "63BFA50EE6523365FF14C1F45F88737D",
-  "amf": "8000",
-  "sqn": 0,
-  "subscriberStatus": 0,
-  "accessRestrictionData": 0,
-  "networkAccessMode": 2,
-  "ambrUplink": 50000000,
-  "ambrDownlink": 100000000,
-  "staticIpApnMap": {
-    "internet": "10.1.2.3"
-  },
-  "apnProfiles": [
-    {
+[
+  {
+    "imsi": "001010000000001",
+    "msisdn": "001010000000001",
+    "imei": "353490069873319",
+    "kKey": "465B5CE8B199B49FAA5F0A2EE238A6BC",
+    "opc": "E8ED289DEBA952E4283B54E88E6183CA",
+    "amf": "8000",
+    "sqn": 0,
+    "subscriberStatus": 0,
+    "accessRestrictionData": 0,
+    "networkAccessMode": 2,
+    "ambrUplink": 50000000,
+    "ambrDownlink": 100000000,
+    "staticIpApnMap": {
+      "internet": "10.1.2.3"
+    },
+    "apnProfiles": [
+      {
+        "apnName": "internet",
+        "pdnType": 0,
+        "pdnGwAllocationType": 1,
+        "qci": 9,
+        "priorityLevel": 8,
+        "preemptionCapability": true,
+        "preemptionVulnerability": false,
+        "ambrUL": 50000000,
+        "ambrDL": 100000000
+      }
+    ],
+    "apnContextMap": {
+      "1": "internet"
+    },
+    "defaultApn": {
       "apnName": "internet",
       "pdnType": 0,
       "pdnGwAllocationType": 1,
@@ -25,20 +41,87 @@
       "preemptionVulnerability": false,
       "ambrUL": 50000000,
       "ambrDL": 100000000
+    },
+    "ims": {
+      "impi": "001010000000001@ims.mnc001.mcc001.3gppnetwork.org",
+      "publicIdentities": [
+        {
+          "impu": "sip:mcdata001@ims.mnc001.mcc001.3gppnetwork.org",
+          "barred": false
+        }
+      ],
+      "initialFilterCriteria": [
+        {
+          "priority": 0,
+          "sipMethod": "REGISTER",
+          "sessionCase": 0,
+          "serverName": "sip:mcx-as.ims.mnc001.mcc001.3gppnetwork.org",
+          "defaultHandling": 0,
+          "includeRegisterRequest": true
+        }
+      ]
     }
-  ],
-  "apnContextMap": {
-    "1": "internet"
   },
-  "defaultApn": {
-    "apnName": "internet",
-    "pdnType": 0,
-    "pdnGwAllocationType": 1,
-    "qci": 9,
-    "priorityLevel": 8,
-    "preemptionCapability": true,
-    "preemptionVulnerability": false,
-    "ambrUL": 50000000,
-    "ambrDL": 100000000
+  {
+    "imsi": "001010000000002",
+    "msisdn": "001010000000002",
+    "kKey": "0396EB317B6D1C36F19C1C84CD6FFD16",
+    "opc": "C5D2E1C1A54A1A3EC8C9D79E1B3A0B51",
+    "amf": "8000",
+    "sqn": 0,
+    "subscriberStatus": 0,
+    "accessRestrictionData": 0,
+    "networkAccessMode": 2,
+    "ambrUplink": 50000000,
+    "ambrDownlink": 100000000,
+    "staticIpApnMap": {
+      "internet": "10.1.2.4"
+    },
+    "apnProfiles": [
+      {
+        "apnName": "internet",
+        "pdnType": 0,
+        "pdnGwAllocationType": 1,
+        "qci": 9,
+        "priorityLevel": 8,
+        "preemptionCapability": true,
+        "preemptionVulnerability": false,
+        "ambrUL": 50000000,
+        "ambrDL": 100000000
+      }
+    ],
+    "apnContextMap": {
+      "1": "internet"
+    },
+    "defaultApn": {
+      "apnName": "internet",
+      "pdnType": 0,
+      "pdnGwAllocationType": 1,
+      "qci": 9,
+      "priorityLevel": 8,
+      "preemptionCapability": true,
+      "preemptionVulnerability": false,
+      "ambrUL": 50000000,
+      "ambrDL": 100000000
+    },
+    "ims": {
+      "impi": "001010000000002@ims.mnc001.mcc001.3gppnetwork.org",
+      "publicIdentities": [
+        {
+          "impu": "sip:mcdata002@ims.mnc001.mcc001.3gppnetwork.org",
+          "barred": false
+        }
+      ],
+      "initialFilterCriteria": [
+        {
+          "priority": 0,
+          "sipMethod": "REGISTER",
+          "sessionCase": 0,
+          "serverName": "sip:mcx-as.ims.mnc001.mcc001.3gppnetwork.org",
+          "defaultHandling": 0,
+          "includeRegisterRequest": true
+        }
+      ]
+    }
   }
-}
+]

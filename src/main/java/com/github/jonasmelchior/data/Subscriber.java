@@ -75,6 +75,10 @@ public class Subscriber extends PanacheEntity {
     @ManyToOne(cascade = CascadeType.ALL)
     public APNProfile defaultApn;
 
+    // IMS subscription for Cx; null = S6a only
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    public ImsSubscription ims;
+
     public Subscriber() {
     }
 
@@ -129,6 +133,14 @@ public class Subscriber extends PanacheEntity {
 
     public void setDefaultApn(APNProfile defaultApn) {
         this.defaultApn = defaultApn;
+    }
+
+    public ImsSubscription getIms() {
+        return ims;
+    }
+
+    public void setIms(ImsSubscription ims) {
+        this.ims = ims;
     }
 
     public int getNetworkAccessMode() {

@@ -6,6 +6,10 @@ import com.github.jonasmelchior.data.Subscriber;
 public interface SubscriberService {
     Subscriber getSubscriber(String imsi);
     Subscriber getSubscriberForUpdate(String imsi);
+    Subscriber getSubscriberByImpi(String impi);
+    Subscriber getSubscriberByImpu(String impu);
+    Subscriber getSubscriberByImpiForUpdate(String impi);
+    Subscriber getSubscriberByImpuForUpdate(String impu);
     void saveSubscriber(Subscriber subscriber);
     void purgeUE(Subscriber subscriber);
     void updateSubscription(Subscriber subscriber);

@@ -50,6 +50,26 @@ public class CommandLineSubscriberService implements SubscriberService{
     }
 
     @Override
+    public Subscriber getSubscriberByImpi(String impi) {
+        return null;
+    }
+
+    @Override
+    public Subscriber getSubscriberByImpu(String impu) {
+        return null;
+    }
+
+    @Override
+    public Subscriber getSubscriberByImpiForUpdate(String impi) {
+        return null;
+    }
+
+    @Override
+    public Subscriber getSubscriberByImpuForUpdate(String impu) {
+        return null;
+    }
+
+    @Override
     public void saveSubscriber(Subscriber subscriber) {
 
     }
