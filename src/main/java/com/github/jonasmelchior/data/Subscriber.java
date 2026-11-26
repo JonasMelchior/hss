@@ -2,6 +2,7 @@ package com.github.jonasmelchior.data;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Map;
 
 
 @Entity
+@DynamicUpdate
 @Table(name = "subscriber")
 public class Subscriber extends PanacheEntity {
 
@@ -25,7 +27,7 @@ public class Subscriber extends PanacheEntity {
 
     // --- Authentication ---
     public String kKey;      // renamed from 'K' to avoid keyword conflict
-    public String opc;
+    public String opc;       // provisioning stores OPc, never OP (TS 35.206 §4.1, §5.1)
     public String amf;
     public long sqn;
 

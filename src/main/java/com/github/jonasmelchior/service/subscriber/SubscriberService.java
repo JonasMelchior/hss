@@ -5,6 +5,7 @@ import com.github.jonasmelchior.data.Subscriber;
 
 public interface SubscriberService {
     Subscriber getSubscriber(String imsi);
+    Subscriber getSubscriberForUpdate(String imsi);
     void saveSubscriber(Subscriber subscriber);
     void purgeUE(Subscriber subscriber);
     void updateSubscription(Subscriber subscriber);

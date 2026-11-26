@@ -31,6 +31,12 @@ public class DatabaseSubscriberService implements SubscriberService{
         return subscriberRepository.findByImsi(imsi);
     }
 
+    @Override
+    @Transactional
+    public Subscriber getSubscriberForUpdate(String imsi) {
+        return subscriberRepository.findByImsiForUpdate(imsi);
+    }
+
     @Transactional
     public void saveSubscriber(Subscriber subscriber) {
         subscriberRepository.persist(subscriber);

@@ -1,11 +1,13 @@
 package com.github.jonasmelchior.service.s6a;
 
-import com.github.jonasmelchior.crypto.milenage.MilenageCrypto;
+import com.github.jonasmelchior.crypto.milenage.AuthenticationVector;
+import com.github.jonasmelchior.crypto.milenage.Domain;
 import com.github.jonasmelchior.crypto.milenage.MilenageKeyDecodingException;
 import com.github.jonasmelchior.data.APNProfile;
 import com.github.jonasmelchior.data.Subscriber;
 import com.github.jonasmelchior.service.avp.MilenageAvpTranslator;
 import com.github.jonasmelchior.service.avp.SubscriberAvpTranslator;
+import com.github.jonasmelchior.service.subscriber.AuthenticationVectorService;
 import com.github.jonasmelchior.service.subscriber.SubscriberService;
 import io.quarkiverse.diameter.DiameterConfig;
 import io.quarkiverse.diameter.DiameterService;
@@ -28,24 +30,29 @@ import org.jdiameter.common.impl.app.s6a.JAuthenticationInformationAnswerImpl;
 import org.jdiameter.common.impl.app.s6a.JCancelLocationRequestImpl;
 import org.jdiameter.common.impl.app.s6a.JPurgeUEAnswerImpl;
 import org.jdiameter.common.impl.app.s6a.JUpdateLocationAnswerImpl;
-import threegpp.milenage.MilenageResult;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
+import java.util.Arrays;
 import java.util.logging.Logger;
 
 //TODO: set supported-features for all messages
 @DiameterService
 public class S6aService implements ServerS6aSessionListener
 {
+    private static final long VENDOR_ID_3GPP = 10415;
+    private static final long DIAMETER_AUTHENTICATION_DATA_UNAVAILABLE = 4181;
+    private static final int RAND_LENGTH = 16;
+    // RAND || AUTS, TS 29.272 §7.3.15
+    private static final int RESYNCHRONIZATION_INFO_LENGTH = 30;
 
     @Inject
     SubscriberService subscriberService;
+    @Inject
+    AuthenticationVectorService authenticationVectorService;
     @Inject
     S6aHSSRequestGenerator s6aHSSRequestGenerator;
 
@@ -73,7 +80,7 @@ public class S6aService implements ServerS6aSessionListener
             String imsi = request.getMessage().getAvps().getAvp(1).getUTF8String();
             byte[] plmn = request.getMessage().getAvps().getAvp(1407).getOctetString();
 
-            subscriber = subscriberService.getSubscriber(imsi);
+            subscriber = subscriberService.getSubscriberForUpdate(imsi);
             if (subscriber == null) {
                 Log.error("Couldn't find subscriber in database");
                 jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.AUTHENTICATION_REJECTED);
@@ -81,9 +88,34 @@ public class S6aService implements ServerS6aSessionListener
                 return;
             }
 
-            MilenageCrypto milenageCrypto = new MilenageCrypto(subscriber.getK(), subscriber.getOpc(), subscriber.getAmf(), subscriber.getSqn());
-            subscriber.setSqn(subscriber.getSqn() + 1);
-            Map<MilenageResult, byte []> milenageResultMap = milenageCrypto.calculateAuthenticationInformationAnswer();
+            // Requested-EUTRAN-Authentication-Info
+            Avp requestedEutranAuthInfo = request.getMessage().getAvps().getAvp(1408, 10415);
+            if (requestedEutranAuthInfo != null) {
+                // Re-Synchronization-Info
+                Avp resynchronizationInfo = requestedEutranAuthInfo.getGrouped().getAvp(1411, 10415);
+                if (resynchronizationInfo != null) {
+                    byte[] randAuts = resynchronizationInfo.getOctetString();
+                    if (randAuts.length != RESYNCHRONIZATION_INFO_LENGTH) {
+                        Log.error("Re-Synchronization-Info of IMSI " + imsi + " is " + randAuts.length + " octets, expected " + RESYNCHRONIZATION_INFO_LENGTH);
+                        jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.INVALID_AVP_LENGTH);
+                        session.sendAuthenticationInformationAnswer(jAuthenticationInformationAnswer);
+                        return;
+                    }
+
+                    byte[] rand = Arrays.copyOfRange(randAuts, 0, RAND_LENGTH);
+                    byte[] auts = Arrays.copyOfRange(randAuts, RAND_LENGTH, RESYNCHRONIZATION_INFO_LENGTH);
+                    if (!authenticationVectorService.resynchronise(subscriber, rand, auts)) {
+                        Log.error("Re-synchronisation failed for IMSI " + imsi + ", possible attack. Answering DIAMETER_AUTHENTICATION_DATA_UNAVAILABLE");
+                        // Experimental-Result without Result-Code, TS 29.272 §7.4.4
+                        Answer answer = ((Request) request.getMessage()).createAnswer(VENDOR_ID_3GPP, DIAMETER_AUTHENTICATION_DATA_UNAVAILABLE);
+                        jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl(answer);
+                        session.sendAuthenticationInformationAnswer(jAuthenticationInformationAnswer);
+                        return;
+                    }
+                }
+            }
+
+            AuthenticationVector vector = authenticationVectorService.nextVector(subscriber, Domain.EPS);
 
             jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.SUCCESS);
             AvpSet avps = jAuthenticationInformationAnswer.getMessage().getAvps();
@@ -91,11 +123,10 @@ public class S6aService implements ServerS6aSessionListener
             MilenageAvpTranslator.populateAuthInfo(
                     avps.addGroupedAvp(1413, 10415, false, false),
                     plmn,
-                    milenageCrypto,
-                    milenageResultMap
+                    vector
             );
-        } catch (AvpDataException | ExecutionException | InterruptedException | NoSuchAlgorithmException |
-                 InvalidKeyException | MilenageKeyDecodingException e) {
+        } catch (AvpDataException | NoSuchAlgorithmException | InvalidKeyException | MilenageKeyDecodingException |
+                 IllegalArgumentException | IllegalStateException e) {
             Log.error("Couldn't generate AIA: " + e);
             jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.AUTHENTICATION_REJECTED);
         }

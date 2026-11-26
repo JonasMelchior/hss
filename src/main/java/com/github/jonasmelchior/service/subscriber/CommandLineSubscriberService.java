@@ -45,6 +45,11 @@ public class CommandLineSubscriberService implements SubscriberService{
     }
 
     @Override
+    public Subscriber getSubscriberForUpdate(String imsi) {
+        return getSubscriber(imsi);
+    }
+
+    @Override
     public void saveSubscriber(Subscriber subscriber) {
 
     }
