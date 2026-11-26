@@ -17,7 +17,7 @@ public final class ImsIdentities {
     }
 
     /**
-     * Canonical form used at import, in every lookup and for Server-Name comparison.
+     * Canonical form of provisioned identities, used in every lookup and for Server-Name comparison.
      * <ul>
      *     <li>sip:/sips: URI: lowercase scheme and host, drop URI parameters (incl. {@code ;user=phone})
      *     and headers, keep the user part (RFC 3261 §19.1.4).</li>

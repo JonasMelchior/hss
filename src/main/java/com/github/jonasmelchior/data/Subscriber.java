@@ -92,119 +92,44 @@ public class Subscriber extends PanacheEntity {
         this.apnProfiles = apnProfiles;
     }
 
-    public String getkKey() {
-        return kKey;
-    }
-
-    public void setkKey(String kKey) {
-        this.kKey = kKey;
-    }
-
-    public Boolean getPurged() {
-        return purged;
-    }
-
     public void setPurged(Boolean purged) {
         this.purged = purged;
     }
 
-    public void setSubscriberStatus(Integer subscriberStatus) {
-        this.subscriberStatus = subscriberStatus;
-    }
-
-    public void setAccessRestrictionData(Integer accessRestrictionData) {
-        this.accessRestrictionData = accessRestrictionData;
-    }
-
-    public void setNetworkAccessMode(Integer networkAccessMode) {
-        this.networkAccessMode = networkAccessMode;
-    }
     public Map<String, String> getStaticIpApnMap() {
         return staticIpApnMap;
-    }
-
-    public void setStaticIpApnMap(Map<String, String> staticIpApnMap) {
-        this.staticIpApnMap = staticIpApnMap;
     }
 
     public APNProfile getDefaultApn() {
         return defaultApn;
     }
 
-    public void setDefaultApn(APNProfile defaultApn) {
-        this.defaultApn = defaultApn;
-    }
-
-    public ImsSubscription getIms() {
-        return ims;
-    }
-
-    public void setIms(ImsSubscription ims) {
-        this.ims = ims;
-    }
-
     public int getNetworkAccessMode() {
         return networkAccessMode;
-    }
-
-    public void setNetworkAccessMode(int networkAccessMode) {
-        this.networkAccessMode = networkAccessMode;
-    }
-
-    public List<APNProfile> getApnProfiles() {
-        return apnProfiles;
-    }
-
-    public void setApnProfiles(List<APNProfile> apnProfiles) {
-        this.apnProfiles = apnProfiles;
     }
 
     public Map<Integer, String> getApnContextMap() {
         return apnContextMap;
     }
 
-    public void setApnContextMap(Map<Integer, String> apnContextMap) {
-        this.apnContextMap = apnContextMap;
-    }
-
     public String getImsi() {
         return imsi;
-    }
-
-    public void setImsi(String imsi) {
-        this.imsi = imsi;
     }
 
     public String getMsisdn() {
         return msisdn;
     }
 
-    public void setMsisdn(String msisdn) {
-        this.msisdn = msisdn;
-    }
-
     public String getK() {
         return kKey;
-    }
-
-    public void setK(String kKey) {
-        this.kKey = kKey;
     }
 
     public String getOpc() {
         return opc;
     }
 
-    public void setOpc(String opc) {
-        this.opc = opc;
-    }
-
     public String getAmf() {
         return amf;
-    }
-
-    public void setAmf(String amf) {
-        this.amf = amf;
     }
 
     public long getSqn() {
@@ -219,48 +144,16 @@ public class Subscriber extends PanacheEntity {
         return subscriberStatus;
     }
 
-    public void setSubscriberStatus(int subscriberStatus) {
-        this.subscriberStatus = subscriberStatus;
-    }
-
-    public int getAccessRestrictionData() {
-        return accessRestrictionData;
-    }
-
-    public void setAccessRestrictionData(int accessRestrictionData) {
-        this.accessRestrictionData = accessRestrictionData;
-    }
-
     public Integer getAmbrUplink() {
         return ambrUplink;
-    }
-
-    public void setAmbrUplink(Integer ambrUplink) {
-        this.ambrUplink = ambrUplink;
     }
 
     public Integer getAmbrDownlink() {
         return ambrDownlink;
     }
 
-    public void setAmbrDownlink(Integer ambrDownlink) {
-        this.ambrDownlink = ambrDownlink;
-    }
-
     public List<APNProfile> getApns() {
         return apnProfiles;
-    }
-
-    public void setApns(List<APNProfile> apns) {
-        this.apnProfiles = apnProfiles;
-    }
-
-    public Instant getLastUpdated() {
-        return lastUpdated;
-    }
-
-    public void setLastUpdated(Instant lastUpdated) {
-        this.lastUpdated = lastUpdated;
     }
 
     public String getServingMMERealm() {
