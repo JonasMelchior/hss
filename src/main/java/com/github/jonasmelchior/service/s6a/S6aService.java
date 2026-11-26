@@ -98,6 +98,11 @@ public class S6aService implements ServerS6aSessionListener
                     if (randAuts.length != RESYNCHRONIZATION_INFO_LENGTH) {
                         Log.error("Re-Synchronization-Info of IMSI " + imsi + " is " + randAuts.length + " octets, expected " + RESYNCHRONIZATION_INFO_LENGTH);
                         jAuthenticationInformationAnswer = new JAuthenticationInformationAnswerImpl((Request) request.getMessage(), ResultCode.INVALID_AVP_LENGTH);
+                        // Failed-AVP with the offending AVP in its group, RFC 6733 §7.1.5, §7.5
+                        jAuthenticationInformationAnswer.getMessage().getAvps()
+                                .addGroupedAvp(279, true, false)
+                                .addGroupedAvp(1408, 10415, false, false)
+                                .addAvp(1411, randAuts, 10415, false, false);
                         session.sendAuthenticationInformationAnswer(jAuthenticationInformationAnswer);
                         return;
                     }

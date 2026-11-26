@@ -23,6 +23,7 @@ import threegpp.milenage.cipher.Ciphers;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -63,10 +64,16 @@ class S6aServiceAirTest {
 
     @Test
     void resyncInfoOfWrongLengthGivesInvalidAvpLength() throws Exception {
-        s6aService.doAuthenticationInformationRequestEvent(session(), air(new byte[29]));
+        byte[] resynchronizationInfo = Arrays.copyOf(concat(RAND, auts(INITIAL_SQN)), 29);
+        s6aService.doAuthenticationInformationRequestEvent(session(), air(resynchronizationInfo));
 
         Message answer = singleAnswer();
         assertEquals(5014, answer.getAvps().getAvp(Avp.RESULT_CODE).getUnsigned32());
+        Avp failedAvp = answer.getAvps().getAvp(Avp.FAILED_AVP);
+        assertNotNull(failedAvp);
+        Avp requested = failedAvp.getGrouped().getAvp(1408, 10415);
+        assertNotNull(requested);
+        assertArrayEquals(resynchronizationInfo, requested.getGrouped().getAvp(1411, 10415).getOctetString());
         assertNull(answer.getAvps().getAvp(1413, 10415));
         assertEquals(INITIAL_SQN, subscriber.getSqn());
     }
