@@ -10,8 +10,8 @@ import com.github.jonasmelchior.service.avp.SubscriberAvpTranslator;
 import com.github.jonasmelchior.service.subscriber.AuthenticationVectorService;
 import com.github.jonasmelchior.service.subscriber.SubscriberService;
 import io.quarkiverse.diameter.DiameterConfig;
-import io.quarkiverse.diameter.DiameterService;
 import io.quarkus.logging.Log;
+import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jdiameter.api.*;
@@ -24,11 +24,13 @@ import org.jdiameter.api.s6a.ClientS6aSession;
 import org.jdiameter.api.s6a.ServerS6aSession;
 import org.jdiameter.api.s6a.ServerS6aSessionListener;
 import org.jdiameter.api.s6a.events.*;
+import org.jdiameter.client.api.ISessionFactory;
 import org.jdiameter.client.impl.parser.MessageParser;
 import org.jdiameter.common.impl.DiameterUtilities;
 import org.jdiameter.common.impl.app.s6a.JAuthenticationInformationAnswerImpl;
 import org.jdiameter.common.impl.app.s6a.JCancelLocationRequestImpl;
 import org.jdiameter.common.impl.app.s6a.JPurgeUEAnswerImpl;
+import org.jdiameter.common.impl.app.s6a.S6aSessionFactoryImpl;
 import org.jdiameter.common.impl.app.s6a.JUpdateLocationAnswerImpl;
 
 import java.net.InetAddress;
@@ -37,10 +39,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.logging.Logger;
 
 //TODO: set supported-features for all messages
-@DiameterService
+@ApplicationScoped
 public class S6aService implements ServerS6aSessionListener
 {
     private static final long VENDOR_ID_3GPP = 10415;
@@ -58,6 +62,40 @@ public class S6aService implements ServerS6aSessionListener
 
     @DiameterConfig
     Stack stack;
+
+    private ISessionFactory sessionFactory;
+
+    /**
+     * Registers the S6a session factory with this service as server listener, as quarkus-jdiameter's
+     * interceptor does for a ServerS6aSessionListener.
+     */
+    public void registerSessionFactory(ISessionFactory sessionFactory) {
+        this.sessionFactory = sessionFactory;
+        S6aSessionFactoryImpl factory = new S6aSessionFactoryImpl(sessionFactory);
+        sessionFactory.registerAppFacory(ServerS6aSession.class, factory);
+        factory.setServerSessionListener(this);
+    }
+
+    /**
+     * Creates the server session for the request and lets it process the request, as
+     * quarkus-jdiameter's listener does.
+     */
+    public Answer processRequest(Request request) {
+        try {
+            ApplicationId applicationId;
+            List<ApplicationId> applicationIds = request.getApplicationIdAvps();
+            if (applicationIds.isEmpty()) {
+                applicationId = null;
+            } else {
+                applicationId = applicationIds.getFirst();
+            }
+            ServerS6aSession session = sessionFactory.getNewAppSession(request.getSessionId(), applicationId, ServerS6aSession.class, Collections.emptyList());
+            return ((NetworkReqListener) session).processRequest(request);
+        } catch (InternalException e) {
+            Log.error("Failure handling S6a request", e);
+            return null;
+        }
+    }
 
     @Override
     public void doOtherEvent(AppSession session, AppRequestEvent request, AppAnswerEvent answer) throws InternalException, IllegalDiameterStateException, RouteException, OverloadException {
