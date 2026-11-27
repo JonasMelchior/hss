@@ -1,6 +1,7 @@
 package com.github.jonasmelchior.service.subscriber;
 
 import com.github.jonasmelchior.data.APNProfile;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import com.github.jonasmelchior.data.Subscriber;
 
 public interface SubscriberService {
@@ -10,6 +11,7 @@ public interface SubscriberService {
     Subscriber getSubscriberByImpu(String impu);
     Subscriber getSubscriberByImpiForUpdate(String impi);
     Subscriber getSubscriberByImpuForUpdate(String impu);
+    ServerCapabilitySet getDefaultServerCapabilitySet();
     void saveSubscriber(Subscriber subscriber);
     void purgeUE(Subscriber subscriber);
     void updateSubscription(Subscriber subscriber);

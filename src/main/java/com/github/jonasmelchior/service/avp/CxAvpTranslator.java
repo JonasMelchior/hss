@@ -6,6 +6,7 @@ import org.jdiameter.api.AvpSet;
 import org.jdiameter.api.Request;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Cx answers and grouped AVPs (TS 29.229 §6.3). Flags follow TS 29.229 Table 6.3.1: AVPs 600-626
@@ -79,10 +80,14 @@ public class CxAvpTranslator {
     }
 
     /**
-     * Server-Capabilities without capabilities: the I-CSCF may pick any S-CSCF (TS 29.228 §6.7).
+     * Server-Capabilities with one Server-Name per S-CSCF name, in order of preference, and no
+     * Mandatory- or Optional-Capability (TS 29.229 §6.3.4, TS 29.228 §6.7).
      */
-    public static void addServerCapabilities(AvpSet avps) {
-        avps.addGroupedAvp(SERVER_CAPABILITIES, VENDOR_ID_3GPP, CX_M, P);
+    public static void addServerCapabilities(AvpSet avps, List<String> serverNames) {
+        AvpSet capabilities = avps.addGroupedAvp(SERVER_CAPABILITIES, VENDOR_ID_3GPP, CX_M, P);
+        for (String serverName : serverNames) {
+            addServerName(capabilities, serverName);
+        }
     }
 
     public static void addUserData(AvpSet avps, String userData) {

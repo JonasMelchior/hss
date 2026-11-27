@@ -3,6 +3,7 @@ package com.github.jonasmelchior.service.subscriber;
 import com.github.jonasmelchior.data.ImsPublicIdentity;
 import com.github.jonasmelchior.data.ImsSubscription;
 import com.github.jonasmelchior.data.InitialFilterCriterion;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -104,6 +105,19 @@ public final class ImsIdentities {
                 if (ifc.sessionCase != null && (ifc.sessionCase < 0 || ifc.sessionCase > 4)) {
                     throw new IllegalArgumentException("iFC priority " + ifc.priority + " of IMPI " + ims.impi + " has SessionCase " + ifc.sessionCase);
                 }
+            }
+        }
+    }
+
+    /**
+     * Checks that every S-CSCF name of the set is a sip: or sips: URI (TS 29.229 §6.3.3) and throws
+     * {@link IllegalArgumentException} for the first one that is not.
+     */
+    public static void validate(ServerCapabilitySet set) {
+        for (String serverName : set.serverNames) {
+            if (serverName == null || serverName.isBlank()
+                    || !(serverName.startsWith("sip:") || serverName.startsWith("sips:"))) {
+                throw new IllegalArgumentException("Server name " + serverName + " of server capability set " + set.name + " is not a sip: or sips: URI");
             }
         }
     }

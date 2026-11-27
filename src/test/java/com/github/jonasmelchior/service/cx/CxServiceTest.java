@@ -5,6 +5,7 @@ import com.github.jonasmelchior.data.ImsPublicIdentity;
 import com.github.jonasmelchior.data.ImsSubscription;
 import com.github.jonasmelchior.data.ImsSubscription.RegistrationState;
 import com.github.jonasmelchior.data.InitialFilterCriterion;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import com.github.jonasmelchior.data.Subscriber;
 import com.github.jonasmelchior.service.subscriber.AuthenticationVectorService;
 import com.github.jonasmelchior.service.subscriber.ImsIdentities;
@@ -63,6 +64,7 @@ class CxServiceTest {
     static final long V3GPP = 10415;
 
     CxService cxService;
+    ImsSubscriberService subscriberService;
     Subscriber alice;
     Subscriber bob;
     List<Message> answers;
@@ -72,7 +74,9 @@ class CxServiceTest {
         alice = subscriber("001010000000001", ALICE_K, ALICE_OPC, ALICE_IMPI, ALICE_IMPU);
         bob = subscriber("001010000000002", "0396EB317B6D1C36F19C1C84CD6FFD16", "C5D2E1C1A54A1A3EC8C9D79E1B3A0B51", BOB_IMPI, BOB_IMPU);
         cxService = new CxService();
-        cxService.subscriberService = new ImsSubscriberService(List.of(alice, bob));
+        subscriberService = new ImsSubscriberService(List.of(alice, bob));
+        subscriberService.defaultSet = capabilitySet("default", SCSCF);
+        cxService.subscriberService = subscriberService;
         cxService.authenticationVectorService = new AuthenticationVectorService(1L << 28);
         cxService.primaryChargingCollectionFunction = CCF;
         answers = new ArrayList<>();
@@ -87,9 +91,10 @@ class CxServiceTest {
         assertExperimental(2001, answer);
         Avp capabilities = answer.getAvps().getAvp(603, V3GPP);
         assertNotNull(capabilities);
-        assertEquals(0, capabilities.getGrouped().size());
-        assertNull(answer.getAvps().getAvp(602, V3GPP));
         assertFlags(capabilities, true, true);
+        assertEquals(List.of(SCSCF), serverNames(answer));
+        assertFlags(capabilities.getGrouped().getAvp(602, V3GPP), true, true);
+        assertNull(answer.getAvps().getAvp(602, V3GPP));
     }
 
     @Test
@@ -164,15 +169,100 @@ class CxServiceTest {
     }
 
     @Test
-    void uarRegistrationAndCapabilitiesGivesCapabilities() throws Exception {
-        alice.ims.scscfName = SCSCF;
+    void uarRegistrationAndCapabilitiesGivesCapabilitiesWithoutStoredName() throws Exception {
+        alice.ims.scscfName = OTHER_SCSCF;
         alice.ims.registrationState = RegistrationState.REGISTERED;
 
         Message answer = uar(ALICE_IMPI, ALICE_IMPU, 2);
 
         assertResult(2001, answer);
-        assertNotNull(answer.getAvps().getAvp(603, V3GPP));
+        assertEquals(List.of(SCSCF), serverNames(answer));
         assertNull(answer.getAvps().getAvp(602, V3GPP));
+    }
+
+    // --- Server-Capabilities ---
+
+    @Test
+    void ownSetWinsOverDefaultInFirstRegistration() throws Exception {
+        alice.ims.serverCapabilities = capabilitySet("alice", OTHER_SCSCF);
+
+        Message answer = uar(ALICE_IMPI, ALICE_IMPU, 0);
+
+        assertExperimental(2001, answer);
+        assertEquals(List.of(OTHER_SCSCF), serverNames(answer));
+    }
+
+    @Test
+    void ownSetWinsOverDefaultInRegistrationAndCapabilities() throws Exception {
+        alice.ims.serverCapabilities = capabilitySet("alice", OTHER_SCSCF);
+
+        Message answer = uar(ALICE_IMPI, ALICE_IMPU, 2);
+
+        assertResult(2001, answer);
+        assertEquals(List.of(OTHER_SCSCF), serverNames(answer));
+    }
+
+    @Test
+    void ownSetWinsOverDefaultInUnregisteredService() throws Exception {
+        alice.ims.serverCapabilities = capabilitySet("alice", OTHER_SCSCF);
+
+        Message answer = lir(ALICE_IMPU, true);
+
+        assertExperimental(2003, answer);
+        assertEquals(List.of(OTHER_SCSCF), serverNames(answer));
+    }
+
+    @Test
+    void twoServerNamesStayInOrderWithoutCapabilities() throws Exception {
+        alice.ims.serverCapabilities = capabilitySet("alice", OTHER_SCSCF, SCSCF);
+
+        Message answer = uar(ALICE_IMPI, ALICE_IMPU, 0);
+
+        assertEquals(List.of(OTHER_SCSCF, SCSCF), serverNames(answer));
+        AvpSet capabilities = answer.getAvps().getAvp(603, V3GPP).getGrouped();
+        assertEquals(2, capabilities.size());
+        assertNull(capabilities.getAvp(604, V3GPP)); // Mandatory-Capability
+        assertNull(capabilities.getAvp(605, V3GPP)); // Optional-Capability
+    }
+
+    @Test
+    void withoutOwnOrDefaultSetServerCapabilitiesIsOmitted() throws Exception {
+        subscriberService.defaultSet = null;
+
+        Message first = uar(ALICE_IMPI, ALICE_IMPU, 0);
+        Message capabilities = uar(ALICE_IMPI, ALICE_IMPU, 2);
+        Message unregistered = lir(ALICE_IMPU, true);
+
+        assertExperimental(2001, first);
+        assertNull(first.getAvps().getAvp(603, V3GPP));
+        assertResult(2001, capabilities);
+        assertNull(capabilities.getAvps().getAvp(603, V3GPP));
+        assertExperimental(2003, unregistered);
+        assertNull(unregistered.getAvps().getAvp(603, V3GPP));
+    }
+
+    @Test
+    void invalidServerNameGivesUnableToComply() throws Exception {
+        alice.ims.serverCapabilities = capabilitySet("alice", SCSCF, "scscf2." + DOMAIN);
+
+        Message first = uar(ALICE_IMPI, ALICE_IMPU, 0);
+        Message unregistered = lir(ALICE_IMPU, true);
+
+        for (Message answer : List.of(first, unregistered)) {
+            assertResult(5012, answer);
+            assertNull(answer.getAvps().getAvp(603, V3GPP));
+            assertNull(answer.getAvps().getAvp(602, V3GPP));
+        }
+    }
+
+    @Test
+    void blankServerNameInDefaultSetGivesUnableToComply() throws Exception {
+        subscriberService.defaultSet = capabilitySet("default", " ");
+
+        Message answer = uar(ALICE_IMPI, ALICE_IMPU, 2);
+
+        assertResult(5012, answer);
+        assertNull(answer.getAvps().getAvp(603, V3GPP));
     }
 
     @Test
@@ -532,7 +622,7 @@ class CxServiceTest {
         Message answer = lir(ALICE_IMPU, true);
 
         assertExperimental(2003, answer);
-        assertNotNull(answer.getAvps().getAvp(603, V3GPP));
+        assertEquals(List.of(SCSCF), serverNames(answer));
     }
 
     @Test
@@ -550,6 +640,22 @@ class CxServiceTest {
     private void register(Subscriber subscriber) {
         subscriber.ims.scscfName = SCSCF;
         subscriber.ims.registrationState = RegistrationState.REGISTERED;
+    }
+
+    // Server-Name values inside Server-Capabilities, in order
+    private static List<String> serverNames(Message answer) throws Exception {
+        List<String> names = new ArrayList<>();
+        for (Avp avp : answer.getAvps().getAvp(603, V3GPP).getGrouped().getAvps(602, V3GPP)) {
+            names.add(avp.getUTF8String());
+        }
+        return names;
+    }
+
+    private static ServerCapabilitySet capabilitySet(String name, String... serverNames) {
+        ServerCapabilitySet set = new ServerCapabilitySet();
+        set.name = name;
+        set.serverNames.addAll(List.of(serverNames));
+        return set;
     }
 
     private static void assertExperimental(long code, Message answer) throws Exception {
@@ -707,6 +813,7 @@ class CxServiceTest {
     // Looks subscribers up by canonical IMPI and IMPU, as DatabaseSubscriberService does
     private static class ImsSubscriberService implements SubscriberService {
         private final List<Subscriber> subscribers;
+        ServerCapabilitySet defaultSet;
 
         ImsSubscriberService(List<Subscriber> subscribers) {
             this.subscribers = subscribers;
@@ -742,6 +849,11 @@ class CxServiceTest {
         @Override
         public Subscriber getSubscriberByImpuForUpdate(String impu) {
             return getSubscriberByImpu(impu);
+        }
+
+        @Override
+        public ServerCapabilitySet getDefaultServerCapabilitySet() {
+            return defaultSet;
         }
 
         @Override

@@ -3,6 +3,7 @@ package com.github.jonasmelchior.service.subscriber;
 import com.github.jonasmelchior.data.ImsPublicIdentity;
 import com.github.jonasmelchior.data.ImsSubscription;
 import com.github.jonasmelchior.data.InitialFilterCriterion;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -15,7 +16,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Checks the IMS rows of the %dev seed against the provisioning rules. The seed has one row per
+ * Checks the IMS and server capability rows of the %dev seed against the provisioning rules. The seed has one row per
  * line, with the columns in the order of its INSERT statements.
  */
 class DevSeedTest {
@@ -44,6 +45,17 @@ class DevSeedTest {
             assertEquals(1, ims.initialFilterCriteria.size());
             assertDoesNotThrow(() -> ImsIdentities.validate(ims));
         }
+    }
+
+    @Test
+    void seedHasValidDefaultServerCapabilitySet() throws Exception {
+        Map<Long, ServerCapabilitySet> sets = readServerCapabilitySets();
+
+        assertEquals(1, sets.size());
+        ServerCapabilitySet set = sets.get(9001L);
+        assertEquals("default", set.name);
+        assertEquals(List.of("sip:scscf." + DOMAIN), set.serverNames);
+        assertDoesNotThrow(() -> ImsIdentities.validate(set));
     }
 
     static void assertIdentities(ImsSubscription ims, String impi, String impu) {
@@ -93,6 +105,35 @@ class DevSeedTest {
             }
         }
         return subscriptions;
+    }
+
+    // One ServerCapabilitySet per server_capability_set id, with its server names in position order
+    static Map<Long, ServerCapabilitySet> readServerCapabilitySets() throws Exception {
+        Map<Long, ServerCapabilitySet> sets = new TreeMap<>();
+        String table = null;
+        for (String raw : Files.readAllLines(SEED)) {
+            String line = raw.trim();
+            if (line.startsWith("INSERT INTO ")) {
+                table = line.substring("INSERT INTO ".length()).split("[ (]")[0];
+            } else if (line.startsWith("(") && table != null) {
+                List<String> values = values(line);
+                if (table.equals("server_capability_set")) {
+                    // id, name
+                    ServerCapabilitySet set = new ServerCapabilitySet();
+                    set.id = Long.parseLong(values.get(0));
+                    set.name = values.get(1);
+                    sets.put(set.id, set);
+                } else if (table.equals("server_capability_set_server_name")) {
+                    // server_capability_set_id, position, serverName
+                    ServerCapabilitySet set = sets.get(Long.parseLong(values.get(0)));
+                    assertEquals(set.serverNames.size(), Integer.parseInt(values.get(1)));
+                    set.serverNames.add(values.get(2));
+                }
+            } else if (line.isEmpty()) {
+                table = null;
+            }
+        }
+        return sets;
     }
 
     // Values of one "(a, 'b', NULL, ...)," row; quotes removed, NULL as null

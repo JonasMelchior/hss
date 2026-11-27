@@ -32,6 +32,11 @@ public class ImsSubscription extends PanacheEntity {
 
     public boolean authenticationPending;
 
+    // S-CSCF names for Server-Capabilities; null falls back to the default set. LAZY, so the
+    // ForUpdate lookups get no outer join and lock only the subscriber row
+    @ManyToOne(fetch = FetchType.LAZY)
+    public ServerCapabilitySet serverCapabilities;
+
     // Provisioning order; the first non-barred IMPU is the default IMPU (TS 29.228 §6.5.1.1)
     @ElementCollection
     @CollectionTable(

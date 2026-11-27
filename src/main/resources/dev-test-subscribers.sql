@@ -12,6 +12,14 @@ INSERT INTO apn_profile (id, apnName, pdnType, pdnGwAllocationType, qci, priorit
     (9003, 'internet', 0, 1, 9, 8, true, false, 50000000, 100000000),
     (9004, 'internet', 0, 1, 9, 8, true, false, 50000000, 100000000);
 
+-- Default S-CSCF names for Server-Capabilities (hss.cx.default-server-capability-set); the subscriptions
+-- below have no own set, so they use this one
+INSERT INTO server_capability_set (id, name) VALUES
+    (9001, 'default');
+
+INSERT INTO server_capability_set_server_name (server_capability_set_id, position, serverName) VALUES
+    (9001, 0, 'sip:scscf.ims.mnc001.mcc001.3gppnetwork.org');
+
 -- Canonical IMPI (ImsIdentities.canonical), not registered
 INSERT INTO ims_subscription (id, impi, registrationState, scscfName, authenticationPending) VALUES
     (9001, '001010000000001@ims.mnc001.mcc001.3gppnetwork.org', 'NOT_REGISTERED', NULL, false),

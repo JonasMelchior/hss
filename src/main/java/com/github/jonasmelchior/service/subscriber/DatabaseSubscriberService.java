@@ -2,7 +2,9 @@ package com.github.jonasmelchior.service.subscriber;
 
 
 import com.github.jonasmelchior.data.APNProfile;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import com.github.jonasmelchior.data.Subscriber;
+import com.github.jonasmelchior.repository.ServerCapabilitySetRepository;
 import com.github.jonasmelchior.repository.SubscriberRepository;
 import com.github.jonasmelchior.service.s6a.S6aService;
 import io.quarkus.arc.profile.IfBuildProfile;
@@ -10,6 +12,7 @@ import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jdiameter.api.IllegalDiameterStateException;
 import org.jdiameter.api.InternalException;
 import org.jdiameter.api.OverloadException;
@@ -23,7 +26,11 @@ public class DatabaseSubscriberService implements SubscriberService{
     @Inject
     SubscriberRepository subscriberRepository;
     @Inject
+    ServerCapabilitySetRepository serverCapabilitySetRepository;
+    @Inject
     S6aService s6aService;
+    @ConfigProperty(name = "hss.cx.default-server-capability-set")
+    String defaultServerCapabilitySet;
 
     @Override
     @Transactional
@@ -61,6 +68,13 @@ public class DatabaseSubscriberService implements SubscriberService{
     @Transactional
     public Subscriber getSubscriberByImpuForUpdate(String impu) {
         return subscriberRepository.findByImpuForUpdate(ImsIdentities.canonical(impu));
+    }
+
+    // Fallback for subscriptions without their own set; null when no set has the configured name
+    @Override
+    @Transactional
+    public ServerCapabilitySet getDefaultServerCapabilitySet() {
+        return serverCapabilitySetRepository.findByName(defaultServerCapabilitySet);
     }
 
     @Transactional
