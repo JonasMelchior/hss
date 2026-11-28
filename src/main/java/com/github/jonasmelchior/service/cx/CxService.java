@@ -6,6 +6,7 @@ import com.github.jonasmelchior.crypto.milenage.MilenageKeyDecodingException;
 import com.github.jonasmelchior.data.ImsPublicIdentity;
 import com.github.jonasmelchior.data.ImsSubscription;
 import com.github.jonasmelchior.data.ImsSubscription.RegistrationState;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import com.github.jonasmelchior.data.Subscriber;
 import com.github.jonasmelchior.service.avp.CxAvpTranslator;
 import com.github.jonasmelchior.service.avp.ImsUserProfileTranslator;
@@ -144,7 +145,7 @@ public class CxService implements ServerCxDxSessionListener {
             answer = userAuthorization(message);
         } catch (MissingAvpException e) {
             answer = e.answer(message);
-        } catch (AvpDataException e) {
+        } catch (AvpDataException | IllegalArgumentException e) {
             Log.error("Couldn't process UAR: " + e);
             answer = resultAnswer(message, ResultCode.UNABLE_TO_COMPLY);
         }
@@ -195,7 +196,7 @@ public class CxService implements ServerCxDxSessionListener {
             answer = locationInformation(message);
         } catch (MissingAvpException e) {
             answer = e.answer(message);
-        } catch (AvpDataException e) {
+        } catch (AvpDataException | IllegalArgumentException e) {
             Log.error("Couldn't process LIR: " + e);
             answer = resultAnswer(message, ResultCode.UNABLE_TO_COMPLY);
         }
@@ -250,7 +251,7 @@ public class CxService implements ServerCxDxSessionListener {
                 addServerName(answer.getAvps(), ims.scscfName);
             } else {
                 answer = experimentalAnswer(request, DIAMETER_FIRST_REGISTRATION);
-                addServerCapabilities(answer.getAvps());
+                addServerCapabilities(answer.getAvps(), ims);
             }
         } else if (type == DE_REGISTRATION) {
             if ((isRegisteredOrUnregistered(ims) || ims.authenticationPending) && ims.scscfName != null) {
@@ -262,7 +263,7 @@ public class CxService implements ServerCxDxSessionListener {
         } else if (type == REGISTRATION_AND_CAPABILITIES) {
             // Plain DIAMETER_SUCCESS with capabilities, TS 29.228 §6.1.1.1 step 5
             answer = resultAnswer(request, ResultCode.SUCCESS);
-            addServerCapabilities(answer.getAvps());
+            addServerCapabilities(answer.getAvps(), ims);
         } else {
             answer = invalidAvpValue(request, typeAvp);
         }
@@ -450,11 +451,29 @@ public class CxService implements ServerCxDxSessionListener {
             addServerName(answer.getAvps(), ims.scscfName);
         } else if (originating) {
             answer = experimentalAnswer(request, DIAMETER_UNREGISTERED_SERVICE);
-            addServerCapabilities(answer.getAvps());
+            addServerCapabilities(answer.getAvps(), ims);
         } else {
             answer = experimentalAnswer(request, DIAMETER_ERROR_IDENTITY_NOT_REGISTERED);
         }
         return answer;
+    }
+
+    /**
+     * Adds Server-Capabilities with the S-CSCF names of the subscription's own set, otherwise of the
+     * default set (TS 29.228 §6.7). Without a set or names the AVP is omitted, which lets the I-CSCF
+     * pick any S-CSCF (TS 29.228 §6.1.1.1, §6.1.4.1). An invalid name throws {@link IllegalArgumentException}.
+     */
+    private void addServerCapabilities(AvpSet avps, ImsSubscription ims) {
+        ServerCapabilitySet set = ims.serverCapabilities;
+        if (set == null) {
+            set = subscriberService.getDefaultServerCapabilitySet();
+        }
+        if (set == null || set.serverNames.isEmpty()) {
+            Log.warnf("No S-CSCF names for IMPI %s, Server-Capabilities omitted", ims.impi);
+        } else {
+            ImsIdentities.validate(set);
+            CxAvpTranslator.addServerCapabilities(avps, set.serverNames);
+        }
     }
 
     /**

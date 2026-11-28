@@ -1,6 +1,7 @@
 package com.github.jonasmelchior.service.s6a;
 
 import com.github.jonasmelchior.data.APNProfile;
+import com.github.jonasmelchior.data.ServerCapabilitySet;
 import com.github.jonasmelchior.data.Subscriber;
 import com.github.jonasmelchior.service.subscriber.AuthenticationVectorService;
 import com.github.jonasmelchior.service.subscriber.SubscriberService;
@@ -204,6 +205,11 @@ class S6aServiceAirTest {
 
         @Override
         public Subscriber getSubscriberByImpuForUpdate(String impu) {
+            return null;
+        }
+
+        @Override
+        public ServerCapabilitySet getDefaultServerCapabilitySet() {
             return null;
         }
 
