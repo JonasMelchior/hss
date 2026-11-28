@@ -1,4 +1,5 @@
--- DEV ONLY: the test subscribers, reloaded at every %dev start (database.generation=drop-and-create).
+-- DEV ONLY: the test subscribers, reloaded at every %dev start (database.generation=drop-and-create). Never loaded in prod
+-- (%prod sql-load-script=no-file); deployments seed from outside (oc-fed database/hss/seed.sql).
 -- Same identities as oc-fed/kamailio/test/hss/provision.js and the oc-as seed (dev-test-subscribers.sql):
 -- IMSI 00101000000000N is sip:mcdata00N@ims.mnc001.mcc001.3gppnetwork.org (alice, bob, router-abc, router-123).
 -- IDs start at 9001 to stay clear of the sequences. One row per line: DevSeedTest parses the IMS rows.

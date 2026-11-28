@@ -6,11 +6,13 @@ import com.github.jonasmelchior.data.InitialFilterCriterion;
 import com.github.jonasmelchior.data.ServerCapabilitySet;
 import org.junit.jupiter.api.Test;
 
+import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,6 +24,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class DevSeedTest {
     static final String DOMAIN = "ims.mnc001.mcc001.3gppnetwork.org";
     static final Path SEED = Path.of("src/main/resources/dev-test-subscribers.sql");
+    static final Path PROPERTIES = Path.of("src/main/resources/application.properties");
+
+    @Test
+    void prodLoadsNoSeed() throws Exception {
+        Properties properties = new Properties();
+        try (Reader reader = Files.newBufferedReader(PROPERTIES)) {
+            properties.load(reader);
+        }
+        assertEquals("dev-test-subscribers.sql", properties.getProperty("quarkus.hibernate-orm.sql-load-script"));
+        assertEquals("no-file", properties.getProperty("%prod.quarkus.hibernate-orm.sql-load-script"));
+    }
 
     @Test
     void seedHasAliceBobAndRouters() throws Exception {
